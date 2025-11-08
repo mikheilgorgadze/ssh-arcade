@@ -12,10 +12,13 @@ import (
 )
 
 const (
-	LIGHT_SQUARE = "#DFD085"
-	DARK_SQUARE = "#615949"
-	WHITE_PIECE = "#FFFFFF"
-	BLACK_PIECE = "#000000"
+	LIGHT_SQUARE = lipgloss.Color("#DFD085") 
+	DARK_SQUARE = lipgloss.Color("#615949")
+	WHITE_PIECE = lipgloss.Color("#FFFFFF")
+	BLACK_PIECE = lipgloss.Color("#000000")
+	COORDINATE_BOARD_COLOR = lipgloss.Color("#000000")
+	SQUARE_HEIGHT = 4
+	SQUARE_WIDTH = 8
 )
 
 var fenToPiece map[rune]string = map[rune]string{
@@ -36,7 +39,7 @@ var fenToPiece map[rune]string = map[rune]string{
     'P': "♙",
 }
 
-func (game ChessGame) View() string {
+func (game *ChessGame) View() string {
 	board := game.drawBoard()
 	title := game.drawTitle()
 	bottomCoordinates := game.drawCoordinates("bottom")
@@ -53,15 +56,15 @@ func (game ChessGame) View() string {
 	return mainContainerStyle.Render(ui)
 }
 
-func (game ChessGame) drawCoordinates(orientation string) string {
+func (game *ChessGame) drawCoordinates(orientation string) string {
 	if orientation == "bottom" {
 		bottomCoordinates := []string {"a", "b", "c", "d", "e", "f", "g", "h"} 
 		var coordinateStyles []string
 		for _, coordinate := range bottomCoordinates {
 			style := lipgloss.NewStyle().
-				Width(6).
+				Width(SQUARE_WIDTH).
 				Height(1).
-				Background(lipgloss.Color("#000000")).
+				Background(COORDINATE_BOARD_COLOR).
 				AlignHorizontal(lipgloss.Center).
 				AlignVertical(lipgloss.Center).
 				Render(coordinate)
@@ -76,8 +79,8 @@ func (game ChessGame) drawCoordinates(orientation string) string {
 		for _, coordinate := range rightCoordinates {
 			style := lipgloss.NewStyle().
 				Width(3).
-				Height(3).
-				Background(lipgloss.Color("#000000")).
+				Height(SQUARE_HEIGHT).
+				Background(COORDINATE_BOARD_COLOR).
 				AlignHorizontal(lipgloss.Center).
 				AlignVertical(lipgloss.Center).
 				Render(coordinate)
@@ -88,12 +91,12 @@ func (game ChessGame) drawCoordinates(orientation string) string {
 	return ""
 }
 
-func (game ChessGame) drawTitle() string {
+func (game *ChessGame) drawTitle() string {
 	title := "Chess Game"
 	return lipgloss.NewStyle().BorderStyle(lipgloss.RoundedBorder()).Padding(0, 1).Render(title)
 }
 
-func (game ChessGame) drawBoard() string {
+func (game *ChessGame) drawBoard() string {
 	var rows []string
 
 	parsedFen := parseFenSymbols(game.Board.Fen)
@@ -108,18 +111,18 @@ func (game ChessGame) drawBoard() string {
 				fenRune := []rune(fenSymbol)[0]
 				piece, _ = getPiece(fenRune)
 				if unicode.IsUpper(fenRune) {
-					pieceColor = lipgloss.Color(WHITE_PIECE)
+					pieceColor = WHITE_PIECE
 				} else {
-					pieceColor = lipgloss.Color(BLACK_PIECE)
+					pieceColor = BLACK_PIECE
 				}
 
 			}
 			clr := getSquareColor(row, col)
 			style := lipgloss.NewStyle().
-				Width(6).
-				Height(3).
-				Background(lipgloss.Color(clr)).
-				Foreground(lipgloss.Color(pieceColor)).
+				Width(SQUARE_WIDTH).
+				Height(SQUARE_HEIGHT).
+				Background(clr).
+				Foreground(pieceColor).
 				Bold(true).
 				AlignHorizontal(lipgloss.Center).
 				AlignVertical(lipgloss.Center)
@@ -129,7 +132,7 @@ func (game ChessGame) drawBoard() string {
 		rows = append(rows, lipgloss.JoinHorizontal(lipgloss.Center, rowSymbols...))
 	}
 
-	return lipgloss.JoinVertical(0.2, rows...)
+	return lipgloss.JoinVertical(0, rows...)
 }
 
 func parseFenSymbols(fen string) []string {
@@ -141,7 +144,7 @@ func parseFenSymbols(fen string) []string {
 			if unicode.IsDigit(symbol) {
 				emptySquareLen, _ := strconv.Atoi(string(symbol))
 				for range emptySquareLen {
-					symbols = append(symbols, "")
+					symbols = append(symbols, " ")
 				}
 			} else {
 				symbols = append(symbols, string(symbol))
@@ -159,13 +162,13 @@ func getPiece(fenSymbol rune) (string, error) {
 	return value, nil
 }
 
-func getSquareColor(row, col int) string {
+func getSquareColor(row, col int) lipgloss.Color {
 	if (row + col) % 2 == 0 {
 		return LIGHT_SQUARE
 	}
 	return DARK_SQUARE
 }
 
-func (c ChessGame) Init() tea.Cmd {
+func (game *ChessGame) Init() tea.Cmd {
 	return nil
 }
