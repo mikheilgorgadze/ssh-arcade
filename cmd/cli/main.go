@@ -8,8 +8,10 @@ import (
 )
 
 func main() {
+	app := tui.NewApp()
+
 	p := tea.NewProgram(
-		tui.Initialize(),
+		app,
 		tea.WithAltScreen(),
 		tea.WithMouseAllMotion(),
 	)

@@ -1,4 +1,4 @@
-package tui
+package chess
 
 import (
 	"errors"
@@ -8,8 +8,18 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/mikheilgorgadze/ssh-chess/internal/chess"
 )
+
+type Model struct {
+	Board *Board
+	width int
+	height int
+	fromRow int
+	fromCol int
+	boardYOffset int
+	boardXOffset int
+}
+
 
 const (
 	LIGHT_SQUARE = lipgloss.Color("#DFD085") 
@@ -39,7 +49,13 @@ var fenToPiece map[rune]string = map[rune]string{
     'P': "♙",
 }
 
-func (game *ChessGame) View() string {
+func NewGame() *Model {
+	return &Model{
+		Board: NewBoard(),
+	}
+}
+
+func (game *Model) View() string {
 	board := game.drawBoard()
 	title := game.drawTitle()
 	bottomCoordinates := game.drawCoordinates("bottom")
@@ -56,7 +72,7 @@ func (game *ChessGame) View() string {
 	return mainContainerStyle.Render(ui)
 }
 
-func (game *ChessGame) drawCoordinates(orientation string) string {
+func (game *Model) drawCoordinates(orientation string) string {
 	if orientation == "bottom" {
 		bottomCoordinates := []string {"a", "b", "c", "d", "e", "f", "g", "h"} 
 		var coordinateStyles []string
@@ -91,19 +107,19 @@ func (game *ChessGame) drawCoordinates(orientation string) string {
 	return ""
 }
 
-func (game *ChessGame) drawTitle() string {
+func (game *Model) drawTitle() string {
 	title := "Chess Game"
 	return lipgloss.NewStyle().BorderStyle(lipgloss.RoundedBorder()).Padding(0, 1).Render(title)
 }
 
-func (game *ChessGame) drawBoard() string {
+func (game *Model) drawBoard() string {
 	var rows []string
 
 	parsedFen := parseFenSymbols(game.Board.Fen)
 	index := 0
-	for row := range chess.Row {
+	for row := range Row {
 		var rowSymbols []string
-		for col := range chess.Col {
+		for col := range Col {
 			fenSymbol := parsedFen[index]
 			piece := ""
 			var pieceColor lipgloss.Color 
@@ -169,6 +185,38 @@ func getSquareColor(row, col int) lipgloss.Color {
 	return DARK_SQUARE
 }
 
-func (game *ChessGame) Init() tea.Cmd {
+func (game *Model) Init() tea.Cmd {
 	return nil
+}
+
+func (game *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		game.width = msg.Width
+		game.height = msg.Height
+		game.boardYOffset = lipgloss.Height(game.drawTitle())
+		boardWidth := 8 * SQUARE_WIDTH 
+		rightCoordsWidth := SQUARE_HEIGHT
+		totalUiWidth := boardWidth + rightCoordsWidth
+		game.boardXOffset = (game.width - totalUiWidth) / 2
+	case tea.MouseMsg:
+		switch msg.Action {
+		case tea.MouseActionPress:
+			if msg.Button == tea.MouseButtonLeft {
+				localX := msg.X - game.boardXOffset
+				localY := msg.Y - game.boardYOffset
+				game.fromRow = localY / SQUARE_HEIGHT 
+				game.fromCol = localX / SQUARE_WIDTH 
+			}
+		case tea.MouseActionRelease:
+			if msg.Button == tea.MouseButtonLeft {
+				localX := msg.X - game.boardXOffset
+				localY := msg.Y - game.boardYOffset
+				toRow := localY / SQUARE_HEIGHT
+				toCol := localX / SQUARE_WIDTH
+				game.Board.MakeMove(game.fromRow, game.fromCol, toRow, toCol)
+			}
+		}
+	}
+	return game, nil
 }
